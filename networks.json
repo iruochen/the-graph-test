@@ -1,0 +1,8 @@
+{
+  "sepolia": {
+    "MyToken": {
+      "address": "0x2ec6A9BcD12DfF744E9d90a71d4425AA254c3838",
+      "startBlock": 10622989
+    }
+  }
+}
