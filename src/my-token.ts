@@ -1,6 +1,6 @@
-import { Address, BigInt } from "@graphprotocol/graph-ts";
+import { Address, BigInt, ethereum } from "@graphprotocol/graph-ts";
 import { Transfer as TransferEvent } from "../generated/MyToken/MyToken";
-import { Transfer, User } from "../generated/schema";
+import { Transfer, User, BalanceSnapshot } from "../generated/schema";
 
 const ADDRESS_ZERO = "0x0000000000000000000000000000000000000000";
 
@@ -19,6 +19,29 @@ export function handleTransfer(event: TransferEvent): void {
   entity.save();
 
   updateUserBalance(event.params.from, event.params.to, event.params.value);
+
+  createBalanceSnapshot(event.params.from, event.block);
+  createBalanceSnapshot(event.params.to, event.block);
+}
+
+function createBalanceSnapshot(
+  userAddress: Address,
+  block: ethereum.Block,
+): void {
+  if (userAddress.toHex() == ADDRESS_ZERO) {
+    return;
+  }
+  let user = User.load(userAddress.toHex());
+  if (!user) {
+    return;
+  }
+  let snapshotId = userAddress.toHex() + "-" + block.number.toString();
+  let snapshot = new BalanceSnapshot(snapshotId);
+  snapshot.user = user.id;
+  snapshot.balance = user.balance;
+  snapshot.blockNumber = block.number;
+  snapshot.blockNumberTimestamp = block.timestamp;
+  snapshot.save();
 }
 
 function updateUserBalance(from: Address, to: Address, value: BigInt): void {
